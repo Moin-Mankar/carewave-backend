@@ -10,7 +10,9 @@ import java.util.UUID;
 @Entity
 @Getter
 @Setter
-@Table(name = "breach_events")
+@Table(name = "breach_events", indexes = {
+    @Index(name = "idx_breach_protected_user_status", columnList = "protected_user_id, alertStatus")
+})
 public class BreachEvent {
 
     @Id

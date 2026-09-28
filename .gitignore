@@ -4,6 +4,19 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
+### Environment & Secrets ###
+.env
+.env.*
+!.env.example
+src/main/resources/firebase-service-account.json
+local.properties
+*.local
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+
 ### STS ###
 .apt_generated
 .classpath
@@ -32,6 +45,8 @@ build/
 ### VS Code ###
 .vscode/
 
-src/main/resources/firebase-service-account.json
-
-src/main/resources/application.properties
+### Logs & Temp ###
+*.log
+logs/
+tmp/
+*.tmp

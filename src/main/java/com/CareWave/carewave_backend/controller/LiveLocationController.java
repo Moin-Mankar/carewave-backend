@@ -25,9 +25,6 @@ public class LiveLocationController {
     public ResponseEntity<Void> updateLiveLocation(
             @RequestBody UpdateLiveLocationRequest request
     ) {
-
-        System.out.println("Api hit");
-
         medicalEmergencyService.updateLiveLocation(
                 request.getEventId(),
                 request.getLatitude(),

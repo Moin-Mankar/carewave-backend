@@ -9,7 +9,9 @@ import java.util.UUID;
 @Entity
 @Getter
 @Setter
-@Table(name = "live_tracking_sessions")
+@Table(name = "live_tracking_sessions", indexes = {
+    @Index(name = "idx_session_user_guardian_active", columnList = "protected_user_id, guardian_user_id, active")
+})
 public class LiveTrackingSession {
 
     @Id

@@ -44,6 +44,7 @@ class EmergencyServiceTests {
     @Mock private NotificationService notificationService;
     @Mock private com.CareWave.carewave_backend.repository.EmergencyContactRepository emergencyContactRepository;
     @Mock private com.CareWave.carewave_backend.security.SecurityUtils securityUtils;
+    @Mock private com.CareWave.carewave_backend.service.EmergencyEventProducer emergencyEventProducer;
 
     @BeforeEach
     void setUp() {
@@ -58,7 +59,8 @@ class EmergencyServiceTests {
                 emergencyUtils,
                 notificationService,
                 emergencyContactRepository,
-                securityUtils
+                securityUtils,
+                emergencyEventProducer
         );
     }
 

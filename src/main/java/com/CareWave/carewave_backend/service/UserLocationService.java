@@ -41,6 +41,7 @@ public class UserLocationService {
     private final NotificationService notificationService;
     private final SecurityUtils securityUtils;
     private final EmergencyUtils emergencyUtils;
+    private final RedisActiveTrackingService redisActiveTrackingService;
 
     public UserLocationService(
             UserRepository userRepository,
@@ -51,7 +52,8 @@ public class UserLocationService {
             GeoFencingService geoFencingService,
             NotificationService notificationService,
             SecurityUtils securityUtils,
-            EmergencyUtils emergencyUtils
+            EmergencyUtils emergencyUtils,
+            RedisActiveTrackingService redisActiveTrackingService
     ) {
         this.userRepository = userRepository;
         this.safeZoneRepository = safeZoneRepository;
@@ -62,6 +64,7 @@ public class UserLocationService {
         this.notificationService = notificationService;
         this.securityUtils = securityUtils;
         this.emergencyUtils = emergencyUtils;
+        this.redisActiveTrackingService = redisActiveTrackingService;
     }
 
     @org.springframework.transaction.annotation.Transactional
@@ -111,6 +114,17 @@ public class UserLocationService {
         user.setGpsEnabled(user.getGpsEnabled() != null ? user.getGpsEnabled() : true);
         user.setLastLocationUpdatedAt(now);
         userRepository.save(user);
+
+        // Cache active location in Redis if user has active live tracking session/emergency
+        if (user.getLiveTrackingEnabledUntil() != null && user.getLiveTrackingEnabledUntil().isAfter(now)) {
+            redisActiveTrackingService.cacheActiveLocation(
+                    user.getUserId(),
+                    request.getLatitude(),
+                    request.getLongitude(),
+                    now.toString(),
+                    user.getGpsEnabled()
+            );
+        }
 
 
         // Evaluate geo-fencing ONLY if movement is significant (or GPS state changed)

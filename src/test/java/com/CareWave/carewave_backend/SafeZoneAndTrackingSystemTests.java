@@ -12,6 +12,7 @@ import com.CareWave.carewave_backend.security.SecurityUtils;
 import com.CareWave.carewave_backend.service.EmergencyUtils;
 import com.CareWave.carewave_backend.service.GeoFencingService;
 import com.CareWave.carewave_backend.service.NotificationService;
+import com.CareWave.carewave_backend.service.RedisActiveTrackingService;
 import com.CareWave.carewave_backend.service.UserLocationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,6 +38,7 @@ class SafeZoneAndTrackingSystemTests {
     @Mock private NotificationService notificationService;
     @Mock private SecurityUtils securityUtils;
     @Mock private EmergencyUtils emergencyUtils;
+    @Mock private RedisActiveTrackingService redisActiveTrackingService;
 
     @BeforeEach
     void setUp() {
@@ -50,7 +52,8 @@ class SafeZoneAndTrackingSystemTests {
                 geoFencingService,
                 notificationService,
                 securityUtils,
-                emergencyUtils
+                emergencyUtils,
+                redisActiveTrackingService
         );
     }
 

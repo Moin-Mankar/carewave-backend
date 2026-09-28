@@ -117,11 +117,7 @@ public class EmergencyController {
                 event.getCreatedAt()
         );
 
-        System.out.println("CONTROLLER EVENT USER ID = " + event.getUserId());
-
         response.setUserId(event.getUserId());
-
-        System.out.println("EMERGENCY ENDPOINT HIT: " + request.getEmergencyType());
 
         return ResponseEntity.ok(response);
     }

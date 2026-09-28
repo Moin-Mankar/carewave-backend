@@ -10,7 +10,10 @@ import java.util.UUID;
 
 @Getter
 @Setter
-@Table(name = "users")
+@Table(name = "users", indexes = {
+    @Index(name = "idx_user_fcm_token", columnList = "fcmToken"),
+    @Index(name = "idx_user_last_location_updated_at", columnList = "lastLocationUpdatedAt")
+})
 @Entity
 public class User {
 

@@ -12,6 +12,9 @@ import java.util.UUID;
 
 @Getter
 @Setter
+@Table(name = "emergency_events", indexes = {
+    @Index(name = "idx_emergency_user_status", columnList = "userId, emergencyStatus")
+})
 @Entity
 public class EmergencyEvent {
 

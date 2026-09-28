@@ -30,6 +30,7 @@ public class EmergencyService {
     private final NotificationService notificationService;
     private final EmergencyContactRepository emergencyContactRepository;
     private final SecurityUtils securityUtils;
+    private final EmergencyEventProducer emergencyEventProducer;
 
     public EmergencyService(
             EmergencyRepository emergencyRepository,
@@ -41,7 +42,8 @@ public class EmergencyService {
             EmergencyUtils emergencyUtils,
             NotificationService notificationService,
             EmergencyContactRepository emergencyContactRepository,
-            SecurityUtils securityUtils
+            SecurityUtils securityUtils,
+            EmergencyEventProducer emergencyEventProducer
     ) {
         this.emergencyRepository = emergencyRepository;
         this.medicalEmergencyService = medicalEmergencyService;
@@ -53,19 +55,22 @@ public class EmergencyService {
         this.notificationService = notificationService;
         this.emergencyContactRepository = emergencyContactRepository;
         this.securityUtils = securityUtils;
+        this.emergencyEventProducer = emergencyEventProducer;
     }
 
     public EmergencyEvent createEmergencyEvent(EmergencyRequest request) {
+        User currentUser = securityUtils.getCurrentUser();
+        java.util.UUID userId = (currentUser != null) ? currentUser.getUserId() : request.getUserId();
 
         List<EmergencyEvent> activeList = emergencyRepository
-                .findByUserIdAndEmergencyStatus(request.getUserId(), EmergencyStatus.ACTIVE);
+                .findByUserIdAndEmergencyStatus(userId, EmergencyStatus.ACTIVE);
         if (!activeList.isEmpty()) {
             throw new com.CareWave.carewave_backend.exception.ActiveEmergencyExistsException("User already has an active emergency");
         }
 
         EmergencyEvent event = new EmergencyEvent();
         event.setEmergencyStatus(EmergencyStatus.ACTIVE);
-        event.setUserId(request.getUserId());
+        event.setUserId(userId);
 
         if (request.getEmergencyType() == null) {
             event.setEmergencyType(EmergencyType.OTHER);
@@ -90,13 +95,21 @@ public class EmergencyService {
                 request.getEmergencyRadiusKm()
         );
 
-        System.out.println("REQUEST USER ID = " + request.getUserId());
-        System.out.println("EVENT USER ID BEFORE SAVE = " + event.getUserId());
-
         EmergencyEvent savedEvent =
                 emergencyRepository.save(event);
 
-        System.out.println("EVENT USER ID AFTER SAVE = " + savedEvent.getUserId());
+        // Publish EmergencyNotificationRequestedEvent to Kafka
+        com.CareWave.carewave_backend.dto.EmergencyNotificationRequestedEvent kafkaEvent =
+                new com.CareWave.carewave_backend.dto.EmergencyNotificationRequestedEvent(
+                        java.util.UUID.randomUUID(),
+                        savedEvent.getEmergencyId(),
+                        savedEvent.getUserId(),
+                        savedEvent.getEmergencyType().name(),
+                        savedEvent.getLatitude(),
+                        savedEvent.getLongitude(),
+                        LocalDateTime.now().toString()
+                );
+        emergencyEventProducer.publishEmergencyEvent(kafkaEvent);
 
         // Create LiveTrackingSession records for MEDICAL, POLICE, and FIRE emergency contacts (guardians)
         if (savedEvent.getEmergencyType() == EmergencyType.MEDICAL ||

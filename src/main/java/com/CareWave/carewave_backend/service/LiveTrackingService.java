@@ -38,6 +38,7 @@ public class LiveTrackingService {
     private final UserLocationService userLocationService;
     private final NotificationService notificationService;
     private final SecurityUtils securityUtils;
+    private final RedisActiveTrackingService redisActiveTrackingService;
 
     public LiveTrackingService(
             UserRepository userRepository,
@@ -46,7 +47,8 @@ public class LiveTrackingService {
             EmergencyContactRepository emergencyContactRepository,
             UserLocationService userLocationService,
             NotificationService notificationService,
-            SecurityUtils securityUtils
+            SecurityUtils securityUtils,
+            RedisActiveTrackingService redisActiveTrackingService
     ) {
         this.userRepository = userRepository;
         this.breachEventRepository = breachEventRepository;
@@ -55,6 +57,7 @@ public class LiveTrackingService {
         this.userLocationService = userLocationService;
         this.notificationService = notificationService;
         this.securityUtils = securityUtils;
+        this.redisActiveTrackingService = redisActiveTrackingService;
     }
 
     public TrackingStatusResponse getTrackingStatus(UUID protectedUserId) {
@@ -88,6 +91,7 @@ public class LiveTrackingService {
                 session.setActive(false);
                 session.setAutoExpired(true);
                 trackingSessionRepository.save(session);
+                redisActiveTrackingService.evictActiveLocation(protectedUserId);
                 log.info("Deactivated expired tracking session: {}", session.getSessionId());
             }
         }
@@ -105,10 +109,17 @@ public class LiveTrackingService {
             log.info("Audited live tracking access for guardian {} on user {}", guardian.getUserId(), protectedUser.getUserId());
         }
 
-        LiveLocationResponse response = new LiveLocationResponse();
-        response.setLatitude(protectedUser.getCurrentLatitude());
-        response.setLongitude(protectedUser.getCurrentLongitude());
+        // Read active location from Redis cache first, fall back to MySQL entity if missing or offline
+        RedisActiveTrackingService.CachedActiveLocation cached = redisActiveTrackingService.getCachedActiveLocation(protectedUserId);
 
+        LiveLocationResponse response = new LiveLocationResponse();
+        if (cached != null && cached.getLatitude() != null && cached.getLongitude() != null) {
+            response.setLatitude(cached.getLatitude());
+            response.setLongitude(cached.getLongitude());
+        } else {
+            response.setLatitude(protectedUser.getCurrentLatitude());
+            response.setLongitude(protectedUser.getCurrentLongitude());
+        }
 
         return response;
     }
@@ -162,6 +173,7 @@ public class LiveTrackingService {
                     s.setCancelledAt(now);
                     trackingSessionRepository.save(s);
                 }
+                redisActiveTrackingService.evictActiveLocation(protectedUser.getUserId());
             }
 
             notificationService.sendAlertCancelledNotification(guardian, protectedUser);
@@ -224,6 +236,7 @@ public class LiveTrackingService {
                     s.setResolvedAt(now);
                     trackingSessionRepository.save(s);
                 }
+                redisActiveTrackingService.evictActiveLocation(protectedUser.getUserId());
             }
 
             notificationService.sendAlertCancelledNotification(guardian, protectedUser);

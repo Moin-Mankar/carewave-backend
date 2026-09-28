@@ -14,16 +14,36 @@ import java.util.Date;
 @Service
 public class JwtService {
 
-    @Value("${jwt.secret}")
+    @Value("${jwt.secret:}")
     private String secret;
 
-    private Key getSigningKey(){
+    @jakarta.annotation.PostConstruct
+    public void init() {
+        if (secret == null || secret.isBlank()) {
+            org.slf4j.LoggerFactory.getLogger(JwtService.class)
+                    .warn("[JWT] JWT_SECRET environment variable is empty. Using default development secret key.");
+            secret = "c3VwZXItc2VjcmV0LWtleS1mb3ItY2FyZXdhdmUtZGV2ZWxvcG1lbnQtZW52aXJvbm1lbnQtMjUyNTY=";
+        }
+    }
 
-        byte[] keyBytes =
-                Decoders.BASE64.decode(secret);
-
+    private Key getSigningKey() {
+        byte[] keyBytes;
+        try {
+            keyBytes = Decoders.BASE64.decode(secret);
+            if (keyBytes.length < 32) {
+                keyBytes = secret.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            }
+        } catch (Exception e) {
+            keyBytes = secret.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        }
+        if (keyBytes.length < 32) {
+            byte[] padded = new byte[32];
+            System.arraycopy(keyBytes, 0, padded, 0, Math.min(keyBytes.length, 32));
+            keyBytes = padded;
+        }
         return Keys.hmacShaKeyFor(keyBytes);
     }
+
 
     public String generateToken(String userIdentifier){
 
